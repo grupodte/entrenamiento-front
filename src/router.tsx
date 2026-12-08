@@ -2,7 +2,7 @@ import { createRouter } from '@tanstack/react-router'
 import { rootRoute } from './routes/root'
 import { indexRoute } from './routes/index'
 import { landingRoute } from './routes/landing-page'
-import { agendaRoute } from './routes/agenda'
+import { agendaRoute, agendaCortaRoute } from './routes/agenda'
 import { agendaGraciasRoute } from './routes/gracias-agenda'
 import { alumnoAgendaRoute } from './routes/alumno-agenda'
 import { preCallRoute } from './routes/pre-call'
@@ -24,6 +24,7 @@ const routeTree = rootRoute.addChildren([
   noEsElMomentoRoute,
   listaEsperaRoute,
   agendaRoute,
+  agendaCortaRoute,
   agendaGraciasRoute,
   alumnoAgendaRoute,
   postulacionRoute.addChildren([

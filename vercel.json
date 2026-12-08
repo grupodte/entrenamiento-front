@@ -5,6 +5,8 @@
     { "source": "/landing0page", "destination": "/landing-page", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/agenda", "destination": "/agenda.html" },
+    { "source": "/a/:codigo", "destination": "/agenda.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

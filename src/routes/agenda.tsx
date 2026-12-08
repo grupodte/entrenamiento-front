@@ -9,3 +9,11 @@ export const agendaRoute = createRoute({
   path: '/agenda',
   component: Agenda
 })
+
+// Link corto que el equipo pega en el chat: /a/<codigo> abre la misma agenda y
+// el código identifica al lead (lo resuelve get_lead_prefill en la función cal).
+export const agendaCortaRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/a/$codigo',
+  component: Agenda
+})

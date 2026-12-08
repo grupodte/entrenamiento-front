@@ -450,6 +450,28 @@ function mergeObjects(...values: Array<Record<string, unknown> | null | undefine
   return merged;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function findLeadByAgendaCode(
+  adminClient: ReturnType<typeof createClient>,
+  code: string,
+) {
+  // Los códigos son de 10 caracteres alfanuméricos: cualquier otra cosa ni se busca.
+  if (!/^[A-Za-z0-9]{6,32}$/.test(code)) return null;
+  const leadTable = await resolveLeadTable(adminClient);
+  const { data, error } = await adminClient
+    .from(leadTable)
+    .select("*")
+    .eq("codigo_agenda", code)
+    .maybeSingle();
+  if (error) {
+    // Sin la columna (migración 20261208160000_crm_leads_codigo_agenda sin aplicar).
+    console.warn("[cal] findLeadByAgendaCode:", error.message);
+    return null;
+  }
+  return (data as LeadRow | null) ?? null;
+}
+
 async function findLeadByContact(
   adminClient: ReturnType<typeof createClient>,
   input: {
@@ -1214,7 +1236,11 @@ serve(async (req) => {
           return errorResponse("Server not configured", 500);
         }
 
-        const lead = await findLeadByContact(adminClient, { leadId });
+        // Llega el UUID (links viejos, ?lead=<id>) o el código corto del link
+        // /a/<codigo> (columna crm_leads.codigo_agenda, igual de no adivinable).
+        const lead = UUID_RE.test(leadId)
+          ? await findLeadByContact(adminClient, { leadId })
+          : await findLeadByAgendaCode(adminClient, leadId);
         if (!lead) {
           return errorResponse("LEAD_NOT_FOUND", 404, { leadId });
         }

@@ -60,6 +60,7 @@ type PrecallData = {
 
 const PRECALL_STORAGE_KEY = 'dmf_precall_data'
 const PRECALL_LEAD_ID_STORAGE_KEY = 'dmf_precall_lead_id'
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 type AgendaProps = {
   mode?: AgendaMode
@@ -529,17 +530,21 @@ export default function Agenda({ mode = 'precall' }: AgendaProps) {
       return
     }
 
-    // Si llega desde el link de WhatsApp (?lead=<id>), traemos los datos del pre-call
-    // desde el backend (no hay localStorage en ese dispositivo) y precargamos el form.
+    // Si llega desde el link de WhatsApp (?lead=<id> o el corto /a/<codigo>), traemos
+    // los datos del pre-call desde el backend (no hay localStorage en ese dispositivo)
+    // y precargamos el form.
     const params = new URLSearchParams(window.location.search)
-    const leadParam = params.get('lead') ?? params.get('leadId')
+    const codigoEnRuta = window.location.pathname.match(/^\/a\/([^/]+)/)?.[1]
+    const leadParam = (codigoEnRuta ? decodeURIComponent(codigoEnRuta) : null) ?? params.get('lead') ?? params.get('leadId')
     if (leadParam) {
-      setUrlLeadId(leadParam)
+      // Con un código corto todavía no sabemos el id del lead: lo devuelve el backend.
+      if (UUID_RE.test(leadParam)) setUrlLeadId(leadParam)
       supabase.functions
         .invoke('cal', { body: { action: 'get_lead_prefill', leadId: leadParam } })
         .then(({ data }) => {
           const lead = data?.data
           if (!lead) return
+          if (lead.leadId) setUrlLeadId(lead.leadId)
           if (lead.fullName) setAttendeeName(lead.fullName)
           if (lead.email) setAttendeeEmail(lead.email)
           if (lead.phone) {
