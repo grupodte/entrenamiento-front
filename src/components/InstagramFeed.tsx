@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 
-const TOKEN = import.meta.env.VITE_INSTAGRAM_TOKEN
-const IG_ID = '17841401447773936'
-const BASE = 'https://graph.facebook.com/v21.0'
-
 interface IGProfile {
   followers_count: number
   username: string
@@ -38,27 +34,18 @@ export default function InstagramFeed() {
   const pausedRef = useRef(false)
 
   useEffect(() => {
+    // El token vive en el servidor: /api/instagram ya devuelve el perfil y los
+    // 20 posts con más interacción, ordenados.
     async function load() {
-      const [prof] = await Promise.all([
-        fetch(`${BASE}/${IG_ID}?fields=followers_count,username,profile_picture_url&access_token=${TOKEN}`)
-          .then((r) => r.json()),
-      ])
-      if (!prof.error) setProfile(prof)
-
-      // Paginate through all posts
-      const all: IGPost[] = []
-      let url: string | null = `${BASE}/${IG_ID}/media?fields=id,media_type,media_url,thumbnail_url,permalink,like_count,comments_count&limit=100&access_token=${TOKEN}`
-      while (url) {
-        const res = await fetch(url).then((r) => r.json())
-        if (res.error || !res.data) break
-        all.push(...res.data)
-        url = res.paging?.next ?? null
+      try {
+        const res = await fetch('/api/instagram')
+        if (!res.ok) return
+        const data: { profile?: IGProfile; posts?: IGPost[] } = await res.json()
+        if (data.profile) setProfile(data.profile)
+        if (Array.isArray(data.posts)) setPosts(data.posts)
+      } catch {
+        // Sin feed la sección queda vacía, igual que antes ante un error.
       }
-
-      const sorted = all.sort(
-        (a, b) => (b.like_count + b.comments_count * 3) - (a.like_count + a.comments_count * 3)
-      )
-      setPosts(sorted.slice(0, 20))
     }
     load()
   }, [])
